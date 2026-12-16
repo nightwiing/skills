@@ -1,0 +1,30 @@
+{
+  "name": "nightwiing-skills",
+  "version": "1.0.0",
+  "description": "Claude Code and AI agent skills for general, JS/TS, Tailwind and Vue/Nuxt coding conventions",
+  "bin": {
+    "nightwiing-skills": "bin/install.js"
+  },
+  "files": [
+    "bin",
+    "skills"
+  ],
+  "keywords": [
+    "claude",
+    "claude-code",
+    "skills",
+    "vue",
+    "nuxt",
+    "tailwind",
+    "typescript"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nightwiing/skills.git"
+  },
+  "homepage": "https://github.com/nightwiing/skills#readme"
+}
