@@ -11,10 +11,9 @@ description: "JavaScript and TypeScript conventions: null checks with ?. and ??,
 
 -- Async: prefer `async/await` with `try/catch` over `.then` chains; use `.catch()` only for fire-and-forget calls or a single-call fallback.
 
--- Run independent calls with `Promise.all`; never use `await` inside `forEach`; use `return await` inside `try` blocks.
-
+-- Run independent calls in one flat `Promise.all` (don't nest them); use `Promise.allSettled` when the other results are still useful if one fails. Never use `await` inside `forEach`; use `return await` inside `try` blocks.
 
 ## TypeScript only
+
 -- Avoid `any`; use `unknown` and narrow it.
 -- Don't use the non-null assertion (`!`) to silence errors.
-

@@ -5,7 +5,7 @@ description: "Vue and Nuxt conventions: template-first SFC order, ref vs reactiv
 
 ## VueJs
 
--- Always put ``<template>`` at top and ``<script>`` below template.
+-- Always put `<template>` at top and `<script>` below template.
 
 -- Keep variables, computed and functions (methods) separate with proper space in-between with proper code comment title.
 
@@ -21,12 +21,13 @@ description: "Vue and Nuxt conventions: template-first SFC order, ref vs reactiv
 
 -- Initial/render data: `useFetch` for one URL; `useAsyncData` with a unique key for combined calls or SDK/GraphQL clients. Check `error`.
 
+-- Use `useAsyncData` for combined calls only when the results depend on each other or are useless separately; otherwise use one `useFetch` per URL in a single `Promise.all`.
+
 -- User actions, Pinia actions and server routes: `$fetch` with `try/catch`, then `refresh()` affected data.
 
 -- Never use bare `$fetch` in `setup` for initial data (double fetch), or `useFetch`/`useAsyncData` in event handlers.
 
 -- Inside `useAsyncData`, use `useRequestFetch()` for internal APIs that need the user's cookies.
-
 
 ## Vue-Nuxt general
 
@@ -35,5 +36,3 @@ description: "Vue and Nuxt conventions: template-first SFC order, ref vs reactiv
 -- Use watchers only for side effects outside Vue state (storage, DOM/third-party libs, sockets); never to derive state (`computed`), sync props, handle user events, or fetch data in Nuxt (`useFetch`/`useAsyncData`).
 
 --- Prefer `watch` with an explicit source over `watchEffect`; never mutate the watched source, avoid `deep: true` on large objects, clean up side effects, and keep browser-only APIs out of watchers that run during SSR.
-
-
