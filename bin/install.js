@@ -1,34 +1,105 @@
 #!/usr/bin/env node
-// Installs the skills in ../skills.
-//   (no flag)        -> ~/.claude/skills            (Claude Code, all projects)
-//   --project        -> ./.claude/skills            (Claude Code, current project)
-//   --dir <path>     -> <path>/<skill>/SKILL.md     (any agent that reads a skills folder)
-//   --agents-md      -> ./AGENTS.md                 (any agent that reads AGENTS.md: Codex, Cursor, Copilot, Gemini CLI, ...)
+// Installs skills from ../skills/<category>/<skill>.
+//
+//   nightwiing-skills [names...] [target]
+//
+// names: any mix of categories and skills; none means everything.
+// Run with --list to see them, --help for the targets.
+//
+// Categories only organise this repo: agents look for skills one level deep,
+// so skills are always installed as <target>/<skill>.
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
+const { parseArgs } = require("node:util");
 
-const commandLineArguments = process.argv.slice(2);
 const sourceSkillsDirectory = path.join(__dirname, "..", "skills");
 const agentsMdStartMarker = "<!-- nightwiing-skills:start -->";
 const agentsMdEndMarker = "<!-- nightwiing-skills:end -->";
+// AGENTS.md is read in full on every task, so it only gets coding rules by default.
+const agentsMdDefaultCategory = "development";
 
-const skillNames = fs
-  .readdirSync(sourceSkillsDirectory, { withFileTypes: true })
-  .filter((entry) => entry.isDirectory())
-  .map((entry) => entry.name);
+const usage = `Usage: npx nightwiing-skills@latest [names...] [target]
 
-function readSkillWithoutFrontmatter(skillName) {
-  const skillContent = fs.readFileSync(path.join(sourceSkillsDirectory, skillName, "SKILL.md"), "utf8");
-  return skillContent.replace(/^---\n[\s\S]*?\n---\n/, "").trim();
+names    categories and/or skills to install (default: all)
+
+target   (none)         ~/.claude/skills      Claude Code, all projects
+         --project      ./.claude/skills      Claude Code, this project
+         --dir <path>   <path>/<skill>        any agent that reads a skills folder
+         --agents-md    ./AGENTS.md           any agent that reads AGENTS.md (default: ${agentsMdDefaultCategory})
+
+other    --list         show available categories and skills
+         --help         show this help`;
+
+function fail(message) {
+  console.error(message);
+  process.exit(1);
 }
 
-function installIntoAgentsMd() {
+function listDirectories(directory) {
+  return fs
+    .readdirSync(directory, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name);
+}
+
+function loadSkills() {
+  const skills = listDirectories(sourceSkillsDirectory).flatMap((category) =>
+    listDirectories(path.join(sourceSkillsDirectory, category))
+      .map((name) => ({ name, category, directory: path.join(sourceSkillsDirectory, category, name) }))
+      .filter((skill) => fs.existsSync(path.join(skill.directory, "SKILL.md"))),
+  );
+
+  // Skills install side by side and share one namespace with categories on the command line.
+  const usedNames = new Set(skills.map((skill) => skill.category));
+  for (const skill of skills) {
+    if (usedNames.has(skill.name)) fail(`Duplicate name "${skill.name}": skill and category names must be unique.`);
+    usedNames.add(skill.name);
+  }
+  return skills;
+}
+
+function formatSkillList(skills) {
+  const categories = [...new Set(skills.map((skill) => skill.category))];
+  return categories
+    .map((category) => {
+      const names = skills.filter((skill) => skill.category === category).map((skill) => `  ${skill.name}`);
+      return [category, ...names].join("\n");
+    })
+    .join("\n\n");
+}
+
+function selectSkills(skills, requestedNames) {
+  if (requestedNames.length === 0) return skills;
+
+  const unknownNames = requestedNames.filter(
+    (name) => !skills.some((skill) => skill.name === name || skill.category === name),
+  );
+  if (unknownNames.length > 0) {
+    fail(`Unknown skill or category: ${unknownNames.join(", ")}\n\nAvailable:\n\n${formatSkillList(skills)}`);
+  }
+  return skills.filter((skill) => requestedNames.includes(skill.name) || requestedNames.includes(skill.category));
+}
+
+function readSkillWithoutFrontmatter(skill) {
+  const skillContent = fs.readFileSync(path.join(skill.directory, "SKILL.md"), "utf8");
+  return skillContent.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, "").trim();
+}
+
+function installIntoAgentsMd(selectedSkills) {
+  // Only SKILL.md text fits in AGENTS.md; a skill with scripts or assets would point at missing files.
+  const hasOnlySkillFile = (skill) => fs.readdirSync(skill.directory).every((file) => file === "SKILL.md" || file === ".DS_Store");
+  const skills = selectedSkills.filter(hasOnlySkillFile);
+  for (const skill of selectedSkills) {
+    if (!skills.includes(skill)) console.warn(`Skipped ${skill.name}: it needs its extra files, use --dir instead.`);
+  }
+  if (skills.length === 0) fail("Nothing to write to AGENTS.md.");
+
   const agentsMdPath = path.join(process.cwd(), "AGENTS.md");
   const rulesSection = [
     agentsMdStartMarker,
-    "# Coding conventions (nightwiing-skills)",
-    ...skillNames.map(readSkillWithoutFrontmatter),
+    "# Skills (nightwiing-skills)",
+    ...skills.map(readSkillWithoutFrontmatter),
     agentsMdEndMarker,
   ].join("\n\n");
 
@@ -42,32 +113,55 @@ function installIntoAgentsMd() {
       : (existingContent ? existingContent.trimEnd() + "\n\n" : "") + rulesSection + "\n";
 
   fs.writeFileSync(agentsMdPath, updatedContent);
-  console.log(`Wrote ${skillNames.length} skills to ${agentsMdPath}`);
+  console.log(`Wrote ${skills.map((skill) => skill.name).join(", ")} to ${agentsMdPath}`);
 }
 
-function installIntoSkillsDirectory(targetSkillsDirectory) {
+function installIntoSkillsDirectory(skills, targetSkillsDirectory) {
   fs.mkdirSync(targetSkillsDirectory, { recursive: true });
-  for (const skillName of skillNames) {
-    const destination = path.join(targetSkillsDirectory, skillName);
+  for (const skill of skills) {
+    const destination = path.join(targetSkillsDirectory, skill.name);
     fs.rmSync(destination, { recursive: true, force: true });
-    fs.cpSync(path.join(sourceSkillsDirectory, skillName), destination, { recursive: true });
-    console.log(`✔ ${skillName}`);
+    fs.cpSync(skill.directory, destination, { recursive: true });
+    console.log(`✔ ${skill.name}`);
   }
-  console.log(`\nInstalled ${skillNames.length} skills to ${targetSkillsDirectory}`);
+  console.log(`\nInstalled ${skills.length} skill(s) to ${targetSkillsDirectory}`);
   console.log("Restart your agent to load them.");
 }
 
-if (commandLineArguments.includes("--agents-md")) {
-  installIntoAgentsMd();
-} else if (commandLineArguments.includes("--dir")) {
-  const customDirectory = commandLineArguments[commandLineArguments.indexOf("--dir") + 1];
-  if (!customDirectory) {
-    console.error("Usage: npx nightwiing-skills@latest --dir <path>");
-    process.exit(1);
+function parseCommandLine() {
+  try {
+    return parseArgs({
+      allowPositionals: true,
+      options: {
+        project: { type: "boolean" },
+        dir: { type: "string" },
+        "agents-md": { type: "boolean" },
+        list: { type: "boolean" },
+        help: { type: "boolean", short: "h" },
+      },
+    });
+  } catch (error) {
+    return fail(`${error.message}\n\n${usage}`);
   }
-  installIntoSkillsDirectory(path.resolve(customDirectory.replace(/^~(?=$|\/)/, os.homedir())));
-} else if (commandLineArguments.includes("--project")) {
-  installIntoSkillsDirectory(path.join(process.cwd(), ".claude", "skills"));
+}
+
+const { values: options, positionals: requestedNames } = parseCommandLine();
+const targetCount = [options.project, options.dir !== undefined, options["agents-md"]].filter(Boolean).length;
+
+if (options.help) {
+  console.log(usage);
+} else if (options.list) {
+  console.log(formatSkillList(loadSkills()));
+} else if (targetCount > 1) {
+  fail("Use only one of --project, --dir and --agents-md.");
+} else if (options.dir === "") {
+  fail(`--dir needs a path.\n\n${usage}`);
+} else if (options["agents-md"]) {
+  installIntoAgentsMd(selectSkills(loadSkills(), requestedNames.length > 0 ? requestedNames : [agentsMdDefaultCategory]));
 } else {
-  installIntoSkillsDirectory(path.join(os.homedir(), ".claude", "skills"));
+  const skills = selectSkills(loadSkills(), requestedNames);
+  const targetSkillsDirectory = options.dir
+    ? path.resolve(options.dir.replace(/^~(?=$|\/)/, os.homedir()))
+    : path.join(options.project ? process.cwd() : os.homedir(), ".claude", "skills");
+  installIntoSkillsDirectory(skills, targetSkillsDirectory);
 }

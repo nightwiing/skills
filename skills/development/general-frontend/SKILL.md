@@ -1,5 +1,5 @@
 ---
-name: general
+name: general-frontend
 description: "General coding conventions: kebab-case file names, when to extract components, props/emits/slots, data fetching boundaries and self-explanatory variable names. Use when writing or reviewing any frontend code."
 ---
 
