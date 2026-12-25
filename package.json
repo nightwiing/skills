@@ -1,6 +1,6 @@
 {
   "name": "nightwiing-skills",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Personal skills for Claude Code and other AI agents, installable by category or one at a time",
   "bin": {
     "nightwiing-skills": "bin/install.js"

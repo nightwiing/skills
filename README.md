@@ -5,7 +5,7 @@ My personal skills for Claude Code and other AI agents, grouped by category.
 | Category | Skills |
 | --- | --- |
 | `development` | `general-frontend`, `js-ts`, `tailwind`, `vue-nuxt` |
-| `video` | `card-stack-travel-reel` |
+| `video` | `card-stack-travel-reel`, `chalkboard-video` |
 
 ## 1. Install
 
@@ -26,6 +26,8 @@ npx nightwiing-skills@latest development --project
 Restart Claude Code after installing. Run the same command again any time to get the latest version.
 
 `card-stack-travel-reel` is Claude-specific: it was created in Claude chat and may not work with other agents. It needs Python 3 and [ffmpeg](https://ffmpeg.org).
+
+`chalkboard-video` needs Node 20+ and Google Chrome or Edge. It installs everything else, including ffmpeg, on first use.
 
 ### Use with any other agent (Codex, Cursor, Copilot, Gemini CLI, …)
 
