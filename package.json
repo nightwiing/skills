@@ -1,6 +1,6 @@
 {
   "name": "nskills",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Personal skills for Claude Code and other AI agents, installable by category or one at a time",
   "bin": {
     "nskills": "bin/install.js"

@@ -13,6 +13,8 @@ description: "JavaScript and TypeScript conventions: null checks with ?. and ??,
 
 -- Run independent calls in one flat `Promise.all` (don't nest them); use `Promise.allSettled` when the other results are still useful if one fails. Never use `await` inside `forEach`; use `return await` inside `try` blocks.
 
+-- Separate logical steps with one blank line (reading input, validation, each database query, error checks, transforming data, `return`); keep a statement and the guard that checks its result together, and never put blank lines inside a single chained call or object.
+
 ## TypeScript only
 
 -- Avoid `any`; use `unknown` and narrow it.
