@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Installs skills from ../skills/<category>/<skill>.
 //
-//   nightwiing-skills [names...] [target]
+//   nskills [names...] [target]
 //
 // names: any mix of categories and skills; none means everything.
 // Run with --list to see them, --help for the targets.
@@ -14,12 +14,13 @@ const path = require("node:path");
 const { parseArgs } = require("node:util");
 
 const sourceSkillsDirectory = path.join(__dirname, "..", "skills");
+// Markers keep the old package name so existing AGENTS.md files are still updated in place.
 const agentsMdStartMarker = "<!-- nightwiing-skills:start -->";
 const agentsMdEndMarker = "<!-- nightwiing-skills:end -->";
 // AGENTS.md is read in full on every task, so it only gets coding rules by default.
 const agentsMdDefaultCategory = "development";
 
-const usage = `Usage: npx nightwiing-skills@latest [names...] [target]
+const usage = `Usage: npx nskills@latest [names...] [target]
 
 names    categories and/or skills to install (default: all)
 
@@ -98,7 +99,7 @@ function installIntoAgentsMd(selectedSkills) {
   const agentsMdPath = path.join(process.cwd(), "AGENTS.md");
   const rulesSection = [
     agentsMdStartMarker,
-    "# Skills (nightwiing-skills)",
+    "# Skills (nskills)",
     ...skills.map(readSkillWithoutFrontmatter),
     agentsMdEndMarker,
   ].join("\n\n");
